@@ -1,0 +1,9 @@
+.env
+.env.example
+deploy/.env
+.venv/
+storage/
+__pycache__/
+.pytest_cache/
+sauvegardes/
+deploy/web/

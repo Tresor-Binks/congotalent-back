@@ -1,0 +1,8 @@
+.env
+storage/
+tests/
+__pycache__/
+.pytest_cache/
+deploy/
+database/
+docs/

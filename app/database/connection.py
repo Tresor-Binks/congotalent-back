@@ -1,0 +1,28 @@
+from collections.abc import Iterator
+from functools import lru_cache
+
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.core.config import get_settings
+
+
+@lru_cache
+def get_engine() -> Engine:
+    return create_engine(
+        get_settings().database_url,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+        isolation_level="READ COMMITTED",
+    )
+
+
+@lru_cache
+def get_sessionmaker() -> sessionmaker[Session]:
+    return sessionmaker(get_engine(), expire_on_commit=False)
+
+
+def get_db() -> Iterator[Session]:
+    """Une session par requête. Les services valident avec `db.commit()`."""
+    with get_sessionmaker()() as session:
+        yield session

@@ -1,0 +1,21 @@
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+
+	# L'API et les pages légales.
+	@api path /api/* /health /legal/*
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	# La version web de l'application : le contenu de build/web, dans deploy/web.
+	handle {
+		root * /srv/web
+		# Toujours la dernière version après une mise à jour.
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}
