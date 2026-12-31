@@ -39,14 +39,16 @@ MESSAGES = {
 
 def create_app() -> FastAPI:
     settings = get_settings()  # échoue tout de suite si un secret manque
+    is_prod = settings.app_env == "production"
     app = FastAPI(
         title="CongoTalent API", version="1.0.0",
         description="API de l'application mobile CongoTalent. Erreurs : "
                     "`{\"error\": {\"code\", \"message\", \"fields\"}}`. Dates en UTC (ISO 8601).",
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
+        openapi_url="" if is_prod else "/openapi.json",
     )
     app.add_middleware(GZipMiddleware, minimum_size=1000)
-    if settings.app_env == "production":
-        app.openapi_url = app.docs_url = app.redoc_url = None
     if settings.cors_list:
         app.add_middleware(
             CORSMiddleware, allow_origins=settings.cors_list, allow_methods=["*"],
