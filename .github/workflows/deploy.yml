@@ -1,50 +1,50 @@
 name: Deploy CongoTalent Backend
 
 on:
-push:
-branches:
-  - main
-workflow_dispatch:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
 concurrency:
-group: deploy-congotalent-backend
-cancel-in-progress: false
+  group: deploy-congotalent-backend
+  cancel-in-progress: false
 
 jobs:
-deploy:
-runs-on: ubuntu-latest
-steps:
-  - name: Deploy via SSH to VPS
-    uses: appleboy/ssh-action@v1.0.3
-    with:
-      host: ${{ secrets.VPS_HOST }}
-      username: ${{ secrets.VPS_USER }}
-      key: ${{ secrets.VPS_SSH_KEY }}
-      port: ${{ vars.VPS_PORT || '22' }}
-      script_stop: true
-      script: |
-        set -euo pipefail
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH to VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ vars.VPS_PORT || '22' }}
+          script_stop: true
+          script: |
+            set -euo pipefail
 
-        cd /root/congotalent/backend
-        git fetch origin main
-        git reset --hard origin/main
+            cd /root/congotalent/backend
+            git fetch origin main
+            git reset --hard origin/main
 
-        cd /root/congotalent
-        APP_UID=$(docker compose exec -T backend id -u app 2>/dev/null || echo "")
-        if [ -n "$APP_UID" ] && [ -d /root/congotalent/storage ]; then
-          chown -R "${APP_UID}:${APP_UID}" /root/congotalent/storage
-        fi
+            cd /root/congotalent
+            APP_UID=$(docker compose exec -T backend id -u app 2>/dev/null || echo "")
+            if [ -n "$APP_UID" ] && [ -d /root/congotalent/storage ]; then
+              chown -R "${APP_UID}:${APP_UID}" /root/congotalent/storage
+            fi
 
-        docker compose up -d --build backend
-        docker compose ps backend mysql
+            docker compose up -d --build backend
+            docker compose ps backend mysql
 
-        for i in $(seq 1 20); do
-          if curl -fsS http://127.0.0.1:8001/health >/dev/null; then
-            echo "Backend healthy on 127.0.0.1:8001"
-            break
-          fi
-          sleep 2
-        done
+            for i in $(seq 1 20); do
+              if curl -fsS http://127.0.0.1:8001/health >/dev/null; then
+                echo "Backend healthy on 127.0.0.1:8001"
+                break
+              fi
+              sleep 2
+            done
 
-        curl -fsS https://api.congo-talent.tech/health | grep -q '"ok"'
-        docker image prune -f
+            curl -fsS https://api.congo-talent.tech/health | grep -q '"ok"'
+            docker image prune -f
